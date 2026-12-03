@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff7ed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="水果抽奖">
+  <meta name="format-detection" content="telephone=no">
+  <title>水果随机抽奖</title>
+  <style>
+    :root {
+      --bg: #fff7ed;
+      --card: rgba(255, 255, 255, .92);
+      --ink: #292524;
+      --muted: #78716c;
+      --line: #fed7aa;
+      --orange: #f97316;
+      --orange-dark: #c2410c;
+      --yellow: #facc15;
+      --green: #16a34a;
+      --shadow: 0 18px 50px rgba(124, 45, 18, .13);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, #fde68a 0, transparent 28%),
+        radial-gradient(circle at 100% 15%, #fed7aa 0, transparent 32%),
+        var(--bg);
+    }
+
+    button, textarea { font: inherit; }
+
+    .wrap {
+      width: min(760px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 32px 0 46px;
+    }
+
+    .hero { text-align: center; margin-bottom: 22px; }
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: #9a3412;
+      background: #ffedd5;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+    h1 { margin: 12px 0 7px; font-size: clamp(30px, 8vw, 48px); line-height: 1.1; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 15px; }
+
+    .card {
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid rgba(251, 146, 60, .28);
+      border-radius: 28px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .result {
+      display: grid;
+      place-items: center;
+      min-height: 190px;
+      margin-bottom: 22px;
+      padding: 24px;
+      border-radius: 22px;
+      color: white;
+      text-align: center;
+      background: linear-gradient(135deg, #fb923c, #ea580c);
+      overflow: hidden;
+      position: relative;
+    }
+    .result::after {
+      content: "🍊  🍓  🍉  🥝  🍇";
+      position: absolute;
+      inset: auto 0 5px;
+      opacity: .18;
+      font-size: 27px;
+      letter-spacing: 18px;
+      white-space: nowrap;
+      transform: rotate(-3deg) scale(1.2);
+    }
+    .result small { position: relative; z-index: 1; opacity: .9; font-size: 14px; }
+    #resultText { position: relative; z-index: 1; margin: 10px 0 0; font-size: clamp(34px, 10vw, 60px); font-weight: 900; letter-spacing: .05em; }
+    .rolling #resultText { animation: pulse .14s infinite alternate; }
+    @keyframes pulse { from { transform: scale(.96) rotate(-2deg); } to { transform: scale(1.04) rotate(2deg); } }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      min-height: 50px;
+      border: 0;
+      border-radius: 15px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform .15s ease, filter .15s ease, opacity .15s ease;
+    }
+    .btn:hover { filter: brightness(1.03); transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { cursor: not-allowed; opacity: .6; transform: none; }
+    .primary { color: white; background: var(--orange); box-shadow: 0 9px 20px rgba(249, 115, 22, .25); }
+    .secondary { color: #9a3412; background: #ffedd5; }
+
+    .settings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 22px;
+      margin: 20px 0 6px;
+      color: #57534e;
+      font-size: 14px;
+    }
+    label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--orange); }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 28px 0 12px;
+      font-weight: 850;
+    }
+    .count { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .fruit-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fruit {
+      padding: 8px 11px;
+      border: 1px solid #fed7aa;
+      border-radius: 999px;
+      color: #7c2d12;
+      background: #fff7ed;
+      font-size: 13px;
+    }
+    .fruit.used { color: #a8a29e; border-color: #e7e5e4; background: #f5f5f4; text-decoration: line-through; }
+
+    .history {
+      display: none;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--line);
+    }
+    .history.show { display: block; }
+    #historyList { margin: 0; padding-left: 22px; color: #57534e; line-height: 1.9; }
+
+    details { margin-top: 18px; }
+    summary { color: #9a3412; cursor: pointer; font-size: 14px; font-weight: 700; }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 100px;
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      color: var(--ink);
+      background: #fffaf5;
+      resize: vertical;
+      line-height: 1.7;
+    }
+    .edit-row { display: flex; justify-content: flex-end; margin-top: 9px; }
+    .text-btn { border: 0; color: var(--orange-dark); background: transparent; cursor: pointer; font-weight: 800; }
+    .tip { margin: 22px 0 0; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.7; }
+
+    @media (max-width: 480px) {
+      .wrap { padding-top: 22px; }
+      .card { border-radius: 22px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <span class="eyebrow">FRUIT LUCKY DRAW</span>
+      <h1>水果随机抽奖 🍉</h1>
+      <p class="subtitle">点击按钮，随机抽取一个水果</p>
+    </header>
+
+    <section class="card" aria-label="水果抽奖器">
+      <div class="result" id="resultBox">
+        <div>
+          <small id="resultHint">准备好了吗？</small>
+          <div id="resultText">开始抽奖</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="drawBtn" type="button">🎲 开始抽取</button>
+        <button class="btn secondary" id="shareBtn" type="button">📤 分享抽奖</button>
+        <button class="btn secondary" id="resetBtn" type="button">↺ 重置记录</button>
+      </div>
+
+      <div class="settings">
+        <label><input id="noRepeat" type="checkbox" checked> 抽过的不再重复</label>
+        <label><input id="showHistory" type="checkbox"> 显示抽取记录</label>
+      </div>
+
+      <div class="section-title">
+        <span>水果池</span>
+        <span class="count" id="countText">共 27 项</span>
+      </div>
+      <div class="fruit-list" id="fruitList"></div>
+
+      <div class="history" id="historyBox">
+        <div class="section-title" style="margin-top:0">抽取记录 <span class="count" id="historyCount">0 次</span></div>
+        <ol id="historyList"></ol>
+      </div>
+
+      <details>
+        <summary>编辑水果名单</summary>
+        <textarea id="fruitInput" aria-label="水果名单"></textarea>
+        <div class="edit-row"><button class="text-btn" id="applyBtn" type="button">应用新名单</button></div>
+      </details>
+
+      <p class="tip">本页面可直接部署到 GitHub Pages；在 iPhone Safari 中打开后即可抽奖和分享。</p>
+    </section>
+  </main>
+
+  <script>
+    const defaultFruits = [
+      '桑葚', '菠萝蜜', '榴莲', '西瓜', '冬枣', '圣女果', '蓝莓', '石榴', '车厘子',
+      '桃子', '凤梨', '面包果', '黑加仑', '山竹', '无花果', '黑莓', '红梅', '香瓜',
+      '杨梅', '芒果', '灯笼果', '椰子', '字母瓜', '葡萄系列', '龙眼', '荔枝', '百香果'
+    ];
+
+    let fruits = [...defaultFruits];
+    let used = [];
+    let history = [];
+    let drawing = false;
+
+    const $ = (id) => document.getElementById(id);
+    const resultBox = $('resultBox');
+    const resultText = $('resultText');
+    const resultHint = $('resultHint');
+    const drawBtn = $('drawBtn');
+    const noRepeat = $('noRepeat');
+    const fruitList = $('fruitList');
+    const countText = $('countText');
+    const fruitInput = $('fruitInput');
+    const historyBox = $('historyBox');
+    const historyList = $('historyList');
+    const historyCount = $('historyCount');
+
+    function renderFruits() {
+      fruitList.innerHTML = '';
+      fruits.forEach((fruit) => {
+        const tag = document.createElement('span');
+        tag.className = 'fruit' + (used.includes(fruit) ? ' used' : '');
+        tag.textContent = fruit;
+        fruitList.appendChild(tag);
+      });
+      const available = noRepeat.checked ? fruits.filter((fruit) => !used.includes(fruit)).length : fruits.length;
+      countText.textContent = noRepeat.checked ? `剩余 ${available} / 共 ${fruits.length} 项` : `共 ${fruits.length} 项`;
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      history.forEach((fruit) => {
+        const item = document.createElement('li');
+        item.textContent = fruit;
+        historyList.appendChild(item);
+      });
+      historyCount.textContent = `${history.length} 次`;
+    }
+
+    function pickOne() {
+      const pool = noRepeat.checked ? fruits.filter((fruit) => !used.includes(fruit)) : fruits;
+      if (!pool.length) {
+        resultHint.textContent = '水果池已经抽完啦';
+        resultText.textContent = '请重置名单';
+        return null;
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function draw() {
+      if (drawing) return;
+      const finalFruit = pickOne();
+      if (!finalFruit) return;
+      drawing = true;
+      drawBtn.disabled = true;
+      resultBox.classList.add('rolling');
+      resultHint.textContent = '正在抽取…';
+
+      let ticks = 0;
+      const timer = setInterval(() => {
+        const preview = fruits[Math.floor(Math.random() * fruits.length)];
+        resultText.textContent = preview;
+        ticks += 1;
+        if (ticks >= 12) {
+          clearInterval(timer);
+          resultBox.classList.remove('rolling');
+          resultHint.textContent = '恭喜抽中';
+          resultText.textContent = finalFruit;
+          used.push(finalFruit);
+          history.unshift(finalFruit);
+          renderFruits();
+          renderHistory();
+          drawing = false;
+          drawBtn.disabled = false;
+        }
+      }, 80);
+    }
+
+    function reset() {
+      used = [];
+      history = [];
+      resultHint.textContent = '准备好了吗？';
+      resultText.textContent = '开始抽奖';
+      renderFruits();
+      renderHistory();
+    }
+
+    async function share() {
+      const shareData = {
+        title: '水果随机抽奖',
+        text: '来抽一个水果吧！打开这个水果随机抽奖页面试试。',
+        url: location.href.startsWith('file:') ? '' : location.href
+      };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else {
+          await navigator.clipboard.writeText(`${shareData.text}\n${location.href}`);
+          alert('分享内容已复制，可以粘贴到 QQ 或微信发送。');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') alert('当前环境不支持直接分享，请把这个 HTML 文件作为附件发送。');
+      }
+    }
+
+    function applyFruits() {
+      const next = fruitInput.value.split(/[、,，\n\s]+/).map((item) => item.trim()).filter(Boolean);
+      const unique = [...new Set(next)];
+      if (!unique.length) {
+        alert('请至少保留一个水果名称。');
+        return;
+      }
+      fruits = unique;
+      reset();
+      fruitInput.value = fruits.join('、');
+    }
+
+    drawBtn.addEventListener('click', draw);
+    $('shareBtn').addEventListener('click', share);
+    $('resetBtn').addEventListener('click', reset);
+    $('showHistory').addEventListener('change', (event) => historyBox.classList.toggle('show', event.target.checked));
+    noRepeat.addEventListener('change', renderFruits);
+    $('applyBtn').addEventListener('click', applyFruits);
+    resultBox.addEventListener('dblclick', reset);
+
+    fruitInput.value = fruits.join('、');
+    renderFruits();
+    renderHistory();
+  </script>
+</body>
+</html>
